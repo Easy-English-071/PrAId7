@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrAI - Luyện Phát Âm với AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* General styling for the body */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            background-image: url('https://placehold.co/1920x1080/0f172a/334155?text=PrAI');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+        
+        /* Custom font for IPA text */
+        #simple-ipa-text, #detailed-ipa-text, .phoneme {
+            font-family: 'Noto Sans', sans-serif;
+        }
+        
+        /* Phoneme styling and hover effect */
+        .phoneme {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .phoneme:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+        }
+        
+        /* Tooltip styling for hover information */
+        .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(10px);
+        }
+        
+        .has-tooltip:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        /* Glassmorphism effect for cards */
+        .glass-effect {
+            background: rgba(15, 23, 42, 0.6); /* Darker glass effect */
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Gradient text styling */
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa, #5eead4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Button gradient and hover effects */
+        .btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px) scale(1.05);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-success:hover:not(:disabled) { background: linear-gradient(135deg, #059669, #047857); box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4); }
+        .btn-secondary { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .btn-secondary:hover:not(:disabled) { background: linear-gradient(135deg, #7c3aed, #6d28d9); box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4); }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #2563eb, #1e40af); box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4); }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .btn-danger:hover:not(:disabled) { background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 10px 25px rgba(239, 68, 68, 0.4); }
+        .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn-warning:hover:not(:disabled) { background: linear-gradient(135deg, #d97706, #b45309); box-shadow: 0 10px 25px rgba(245, 158, 11, 0.4); }
+
+        /* Animations */
+        .loader-dots div { animation: pulse 1.4s infinite ease-in-out; animation-fill-mode: both; }
+        .loader-dots div:nth-child(1) { animation-delay: -0.32s; }
+        .loader-dots div:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes pulse { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1.0); } }
+        
+        .btn-spinner { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+        .fade-in { animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .slide-up { animation: slideUp 0.5s ease-out; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .floating { animation: floating 3s ease-in-out infinite; }
+        @keyframes floating { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+        
+        /* Input focus effect */
+        .input-focus { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .input-focus:focus { transform: scale(1.02); box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2); }
+        
+        /* Card hover effect */
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); }
+
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl mx-auto">
+        <!-- Header Section -->
+        <header class="text-center mb-8 fade-in">
+            <h1 class="text-5xl md:text-6xl font-bold gradient-text mb-4 floating">PrAI</h1>
+            <p class="text-xl text-gray-300 mb-2">Luyện phát âm tiếng Anh chuẩn với Trí tuệ Nhân tạo</p>
+        </header>
+
+        <!-- Main Card -->
+        <main class="glass-effect rounded-3xl p-6 md:p-10 space-y-8 card-hover slide-up">
+            <!-- Input Section -->
+            <section class="space-y-4">
+                <div>
+                    <label for="text-input" class="block text-lg font-semibold text-white mb-3">Nhập từ, cụm từ hoặc câu:</label>
+                    <div class="flex flex-col lg:flex-row gap-4">
+                        <textarea id="text-input" rows="3" class="flex-grow p-4 bg-slate-900/50 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all input-focus backdrop-blur-sm resize-none" placeholder="Ví dụ: an apple, what are you doing..."></textarea>
+                        <div class="flex flex-col gap-3 lg:w-48">
+                            <button id="transcribe-btn" class="btn btn-success text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                                <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                                <span class="text">Phiên âm</span>
+                                <div class="btn-spinner hidden h-5 w-5 border-2 border-white border-t-transparent rounded-full"></div>
+                            </button>
+                            <button id="random-practice-btn" class="btn btn-secondary text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                               <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v6h6"/><path d="M21 12A9 9 0 0 0 6 5.3L3 8"/><path d="M21 22v-6h-6"/><path d="M3 12a9 9 0 0 0 15 6.7l3-2.7"/></svg>
+                                <span class="text">Thử câu</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- IPA & Controls Section -->
+            <section id="controls-section" class="hidden space-y-6">
+                 <div id="ipa-display" class="space-y-3">
+                    <div>
+                        <h3 class="font-semibold text-gray-300 text-md">Phiên âm cơ bản (IPA):</h3>
+                        <p id="simple-ipa-text" class="text-xl text-gray-200 bg-white/5 p-3 rounded-lg min-h-[44px] tracking-wider"></p>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-blue-300 text-md">Phiên âm tự nhiên (chuẩn):</h3>
+                        <p id="detailed-ipa-text" class="text-2xl text-blue-300 bg-blue-500/10 p-4 rounded-lg min-h-[48px] tracking-wider"></p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center gap-4">
+                    <div class="w-full sm:w-1/3">
+                        <label for="accent-select" class="block text-sm font-medium text-gray-300 mb-1">Chọn giọng:</label>
+                        <select id="accent-select" class="w-full p-3 bg-slate-900/50 border border-white/20 rounded-xl text-white focus:ring-2 focus:ring-purple-500 transition-all input-focus backdrop-blur-sm">
+                            <option value="British English" selected>Anh - Anh (UK)</option>
+                            <option value="American English">Anh - Mỹ (US)</option>
+                        </select>
+                    </div>
+                    <div class="flex-grow w-full sm:w-auto self-end grid grid-cols-3 gap-3">
+                         <button id="listen-btn" class="btn btn-primary text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                            <span class="text">Nghe</span>
+                            <div class="btn-spinner hidden h-5 w-5 border-2 border-white border-t-transparent rounded-full"></div>
+                        </button>
+                        <button id="record-btn" class="btn btn-danger text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+                            <span class="text">Ghi âm</span>
+                        </button>
+                        <button id="listen-again-btn" disabled class="btn bg-gray-600 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                            <span>Nghe lại</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Waveform & Loader -->
+            <div id="waveform-container" class="hidden h-20 glass-effect rounded-lg flex items-center justify-center p-2">
+                 <canvas id="waveform" class="w-full h-full"></canvas>
+                 <p id="recording-text" class="hidden absolute text-red-400 font-medium">Đang ghi âm...</p>
+            </div>
+            <div id="loader" class="text-center hidden py-4">
+                <div class="loader-dots flex justify-center items-center space-x-2">
+                    <div class="w-4 h-4 bg-indigo-400 rounded-full"></div>
+                    <div class="w-4 h-4 bg-indigo-400 rounded-full"></div>
+                    <div class="w-4 h-4 bg-indigo-400 rounded-full"></div>
+                </div>
+                <p class="text-gray-300 mt-4">PrAI đang phân tích, vui lòng chờ...</p>
+                <p id="fun-fact" class="text-sm text-gray-400 mt-3 italic hidden"></p>
+            </div>
+
+            <!-- Analysis Results -->
+            <section id="analysis-results" class="hidden space-y-6 pt-4 border-t border-white/10">
+                <div class="glass-effect p-6 rounded-xl space-y-4">
+                    <h3 class="font-bold text-white text-xl">Kết quả Phân tích:</h3>
+                    <p class="text-2xl font-bold text-white">Điểm tổng quan: <span id="overall-score" class="text-green-400"></span></p>
+                    <div>
+                        <h4 class="font-semibold text-gray-300 mb-2">Phân tích Âm vị:</h4>
+                        <div id="phoneme-analysis" class="flex flex-wrap gap-2 p-3 bg-black/20 rounded-lg"></div>
+                        <p class="text-xs text-gray-400 mt-2">Di chuột qua các âm vị màu vàng/đỏ để xem hướng dẫn.</p>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-gray-300 mb-2">Phân tích Trọng âm:</h4>
+                        <div id="stress-analysis" class="p-3 bg-black/20 rounded-lg"></div>
+                    </div>
+                </div>
+                
+                <div class="text-center">
+                    <button id="show-more-btn" class="hidden bg-indigo-500/20 text-indigo-300 font-semibold py-2 px-4 rounded-lg hover:bg-indigo-500/40 transition-all text-sm">
+                        Thông tin thêm
+                    </button>
+                </div>
+
+                <div id="advanced-analysis" class="hidden space-y-4 glass-effect p-6 rounded-xl">
+                    <h3 class="font-bold text-white text-xl">Phân tích Nâng cao:</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <h4 class="font-semibold text-purple-300 mb-2">Ngữ điệu (Intonation):</h4>
+                            <div id="intonation-analysis" class="p-3 bg-black/20 rounded-lg"></div>
+                        </div>
+                         <div>
+                            <h4 class="font-semibold text-cyan-300 mb-2">Nối âm (Connected Speech):</h4>
+                            <div id="connected-speech-analysis" class="p-3 bg-black/20 rounded-lg space-y-4"></div>
+                        </div>
+                    </div>
+                </div>
+
+                 <div id="practice-suggestions" class="hidden glass-effect p-6 rounded-xl">
+                    <h3 class="font-bold text-white text-xl mb-4">Xem ví dụ thực tế:</h3>
+                    <div id="suggestion-links" class="flex flex-col sm:flex-row gap-3 mt-2"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Message Box -->
+        <div id="message-box" class="fixed bottom-5 right-5 hidden p-4 rounded-xl text-sm z-50 shadow-lg"></div>
+        <audio id="replay-audio" class="hidden"></audio>
+
+        <!-- Footer -->
+        <footer class="text-center mt-8 text-gray-400 text-sm">
+            <p>© 2025 PrAI - Phát triển bởi Mr Bảo với tình yêu dành cho việc học tiếng Anh</p>
+        </footer>
+    </div>
+
+    <script type="module">
+        // DOM Elements
+        const textInput = document.getElementById('text-input');
+        const accentSelect = document.getElementById('accent-select');
+        const transcribeBtn = document.getElementById('transcribe-btn');
+        const listenBtn = document.getElementById('listen-btn');
+        const recordBtn = document.getElementById('record-btn');
+        const listenAgainBtn = document.getElementById('listen-again-btn');
+        const randomPracticeBtn = document.getElementById('random-practice-btn');
+        const controlsSection = document.getElementById('controls-section');
+        const loader = document.getElementById('loader');
+        const ipaDisplay = document.getElementById('ipa-display');
+        const simpleIpaText = document.getElementById('simple-ipa-text');
+        const detailedIpaText = document.getElementById('detailed-ipa-text');
+        const analysisResults = document.getElementById('analysis-results');
+        const overallScore = document.getElementById('overall-score');
+        const phonemeAnalysis = document.getElementById('phoneme-analysis');
+        const stressAnalysis = document.getElementById('stress-analysis');
+        const practiceSuggestions = document.getElementById('practice-suggestions');
+        const suggestionLinks = document.getElementById('suggestion-links');
+        const messageBox = document.getElementById('message-box');
+        const waveformContainer = document.getElementById('waveform-container');
+        const waveformEl = document.getElementById('waveform');
+        const recordingText = document.getElementById('recording-text');
+        const replayAudio = document.getElementById('replay-audio');
+        const funFactEl = document.getElementById('fun-fact');
+        const showMoreBtn = document.getElementById('show-more-btn');
+        const advancedAnalysis = document.getElementById('advanced-analysis');
+        const intonationAnalysis = document.getElementById('intonation-analysis');
+        const connectedSpeechAnalysis = document.getElementById('connected-speech-analysis');
+
+        // State variables
+        let isRecording = false;
+        let mediaRecorder;
+        let audioChunks = [];
+        let standardIPA = '';
+        let ipaForText = ''; 
+        let audioContext;
+        let analyser;
+        let waveformAnimationId;
+        let lastRecordingBlob = null;
+        let soundDetected = false;
+        let ipaLoadingInterval;
+        let lastTTSAudio = null;
+        let lastTTSText = '';
+        let lastTTSAccent = '';
+        let fetchIpaRequestID = 0; // To manage concurrent IPA fetch requests
+        
+        // --- DATA & CONFIG ---
+        const funFacts = [
+            "'Ough' có thể được phát âm theo 10 cách khác nhau.",
+            "Âm câm (silent letters) là di tích lịch sử từ các ngôn ngữ khác.",
+            "'Pronunciation' (phát âm) trớ trêu lại là từ bị phát âm sai nhiều nhất.",
+            "Tiếng Anh có tới 20 âm nguyên âm theo hệ thống, nhiều hơn hầu hết các ngôn ngữ khác.",
+            "'Strengths' là từ dài nhất chỉ có một nguyên âm.",
+            "'Rhythms' là từ dài nhất không có nguyên âm (a, e, i, o, u).",
+            "'Bookkeeper' là từ duy nhất có ba cặp chữ cái lặp lại liên tiếp.",
+            "Crutch Words (Từ đệm): Những từ như 'like', 'actually', 'basically', 'literally' thường được dùng làm từ đệm trong giao tiếp hàng ngày mà không thêm nhiều ý nghĩa.",
+            "Câu 'Buffalo buffalo Buffalo buffalo buffalo buffalo Buffalo buffalo.' là một câu đúng ngữ pháp, sử dụng ba nghĩa của từ 'buffalo' (trâu, thành phố Buffalo, và động từ 'doạ nạt').",
+            "Âm 'gh' khó đoán: 'gh' có thể được phát âm là /f/ như trong 'enough', /g/ như trong 'ghost', hoặc câm như trong 'though'.",
+            "Từ 'set' giữ kỷ lục: Từ 'set' có nhiều định nghĩa nhất trong tiếng Anh, với hơn 430 nghĩa khác nhau trong Từ điển Oxford.",
+            "'Queueing' là từ duy nhất có năm nguyên âm đi liền nhau.",
+            "'I am' là câu hoàn chỉnh ngắn nhất trong tiếng Anh.",
+            "Câu 'The quick brown fox jumps over the lazy dog' chứa tất cả 26 chữ cái trong bảng chữ cái.",
+            "Không có từ nào trong tiếng Anh vần với 'month', 'orange', 'silver' hay 'purple'.",
+            "'Uncopyrightable' là từ dài nhất không lặp lại bất kỳ chữ cái nào.",
+            "Từ dài nhất trong từ điển là 'pneumonoultramicroscopicsilicovolcanoconiosis' (một loại bệnh phổi).",
+            "Shakespeare đã sáng tạo ra hơn 1,700 từ cho tiếng Anh, ví dụ như 'eyeball', 'swagger', 'bedazzled'.",
+            "Từ 'lol' (laughing out loud) đã được thêm vào từ điển Oxford vào năm 2011.",
+            "'SWIMS' khi lộn ngược lại vẫn là 'SWIMS'.",
+            "'Stewardesses' là từ dài nhất có thể gõ chỉ bằng tay trái trên bàn phím QWERTY.",
+            "Từ 'dreamt' là từ duy nhất kết thúc bằng '-mt'.",
+            "Chữ cái được sử dụng nhiều nhất là 'e', và chữ cái bắt đầu nhiều từ nhất là 's'."
+        ];
+        
+        const practiceSentences = [
+            "What are you doing?", "It's a piece of cake.", "I'll call you back later.",
+            "How's it going?", "Can I have a bottle of water, please?", "It's a beautiful day, isn't it?",
+            "I'm looking forward to it.", "Could you please repeat that?", "Where is the nearest station?",
+            "Can you help me, please?", "I don't understand.", "Could you repeat that, please?",
+            "Could you please talk slower?", "What does this mean?", "How do you spell that?",
+            "What do you think?", "That sounds great.", "That's a good idea.", "I have no idea.",
+            "I'm not sure.", "Could you give me a hand with this?", "Piece of cake", "Break a leg",
+            "Under the weather", "Hit the books", "Call it a day", "What have you been up to?",
+            "Is everything okay?", "Take care.", "Let me know if you need anything.", "I'm here for you.",
+            "Can I have your attention, please?", "Let's get down to business.", "How much is this?",
+            "Do you have this in a different size/color?", "I'm just browsing, thanks.", "I'll take it.",
+            "Keep the change.", "Could I have the bill, please?", "It's on me.", "Let's split the bill."
+        ];
+
+        // API Configuration - API Key is left empty and will be provided by the environment.
+        const apiKey = "AIzaSyBa0ieUPwXxb-W_fFHbB-ldEJG8-sAFxN0"; 
+        const TEXT_MODEL = "gemini-2.5-flash-preview-05-20";
+        const TTS_MODEL = "gemini-2.5-flash-preview-tts";
+        const TEXT_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+        const TTS_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent?key=${apiKey}`;
+
+
+        // --- UTILITY FUNCTIONS ---
+
+        function showMessage(message, type = 'info') {
+            const colors = {
+                'info': 'bg-blue-900/80 text-blue-300 border-blue-500/30',
+                'success': 'bg-green-900/80 text-green-300 border-green-500/30',
+                'warning': 'bg-yellow-900/80 text-yellow-300 border-yellow-500/30',
+                'error': 'bg-red-900/80 text-red-300 border-red-500/30'
+            };
+            messageBox.className = `fixed bottom-5 right-5 p-4 rounded-xl text-sm z-50 shadow-lg border ${colors[type]} fade-in`;
+            messageBox.textContent = message;
+            messageBox.classList.remove('hidden');
+            setTimeout(() => messageBox.classList.add('hidden'), 5000);
+        }
+
+        function handleApiError(error) {
+            console.error("API Error:", error);
+            if (error.message && (error.message.includes('429') || error.message.toLowerCase().includes('quota'))) {
+                showMessage('Hệ thống đang bận. Bạn vui lòng thử lại sau nhé.', 'error');
+            } else {
+                showMessage(`Đã xảy ra lỗi kết nối: ${error.message}`, 'error');
+            }
+        }
+
+        function setButtonLoading(button, isLoading) {
+            const textEl = button.querySelector('.text') || button.querySelector('span');
+            const iconEl = button.querySelector('.icon');
+            const spinnerEl = button.querySelector('.btn-spinner');
+            button.disabled = isLoading;
+            if (isLoading) {
+                if(textEl) textEl.classList.add('hidden');
+                if(iconEl) iconEl.classList.add('hidden');
+                if(spinnerEl) spinnerEl.classList.remove('hidden');
+            } else {
+                if(textEl) textEl.classList.remove('hidden');
+                if(iconEl) iconEl.classList.remove('hidden');
+                if(spinnerEl) spinnerEl.classList.add('hidden');
+            }
+        }
+        
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1, bitsPerSample = 16;
+            const byteRate = sampleRate * numChannels * bitsPerSample / 8;
+            const blockAlign = numChannels * bitsPerSample / 8;
+            const dataSize = pcmData.length * 2;
+            const buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+            const writeString = (view, offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + dataSize, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, blockAlign, true);
+            view.setUint16(34, bitsPerSample, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, dataSize, true);
+            for (let i = 0; i < pcmData.length; i++) {
+                view.setInt16(44 + i * 2, pcmData[i], true);
+            }
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        // --- API & CORE LOGIC ---
+
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+             let delay = 1000; // start with 1 second
+             for (let i = 0; i < maxRetries; i++) {
+                 try {
+                     const response = await fetch(url, options);
+                     // Retry on 429 (Too Many Requests) or 5xx server errors
+                     if (response.status === 429 || response.status >= 500) {
+                         if (i === maxRetries - 1) {
+                            const errorBody = await response.json().catch(() => ({}));
+                            throw new Error(`API Error: ${response.status}. ${errorBody.error?.message || 'Server error after multiple retries.'}`);
+                         }
+                         await new Promise(resolve => setTimeout(resolve, delay));
+                         delay *= 2; // Exponential backoff
+                         continue; 
+                     }
+                     if (!response.ok) {
+                          const errorBody = await response.json().catch(() => ({}));
+                          throw new Error(`API Error: ${response.status}. ${errorBody.error?.message || 'An unknown error occurred.'}`);
+                     }
+                     return await response.json();
+                 } catch (error) {
+                     // Also retry on network errors
+                     if (i === maxRetries - 1) {
+                         throw error; // Re-throw the error on the last attempt
+                     }
+                     await new Promise(resolve => setTimeout(resolve, delay));
+                     delay *= 2;
+                 }
+             }
+         }
+        
+        function startIpaLoadingAnimation() {
+            // Clear any existing animation interval to prevent duplicates.
+            clearInterval(ipaLoadingInterval);
+            const ipaSymbols = ['ə', 'ʃ', 't', 'd', 'k', 'æ', 'iː', 'θ', 'ð', 'ŋ', 'w', 'j', 'r', 'l', 's', 'z'];
+            let i = 0;
+            ipaLoadingInterval = setInterval(() => {
+                const symbolSequence = Array(5).fill(0).map((_, j) => ipaSymbols[(i + j) % ipaSymbols.length]).join(' ');
+                simpleIpaText.textContent = `/ ${symbolSequence} /`;
+                detailedIpaText.textContent = `[ ${symbolSequence} ]`;
+                i = (i + 1) % ipaSymbols.length;
+            }, 100);
+        }
+
+        function stopIpaLoadingAnimation() {
+            clearInterval(ipaLoadingInterval);
+        }
+
+        async function fetchAndDisplayIPA() {
+            // Increment the request ID for each new call. This helps manage concurrent requests.
+            fetchIpaRequestID++;
+            const currentRequestID = fetchIpaRequestID;
+
+            const text = textInput.value.trim();
+            if (!text) {
+                resetAll();
+                return false;
+            }
+            
+            if (ipaForText === text && accentSelect.value === document.body.dataset.accent) {
+                controlsSection.classList.remove('hidden');
+                return true;
+            }
+
+            const accent = accentSelect.value;
+            const combinedPrompt = `For the phrase "${text}" in ${accent}, provide two IPA transcriptions in a single JSON object.
+            1.  'simple': A standard transcription with each word transcribed individually, separated by spaces, within a single pair of slashes.
+            2.  'detailed': A natural, connected speech transcription, including features like linking (‿), elision, assimilation, and intrusion where appropriate, enclosed in slashes.
+            Respond with ONLY the JSON object. Example for "an apple": {"simple": "/ən ˈæpəl/", "detailed": "/ən‿ˈæpəl/"}`;
+            
+            setButtonLoading(transcribeBtn, true);
+            controlsSection.classList.remove('hidden');
+            startIpaLoadingAnimation();
+            
+            try {
+                const payload = { 
+                    contents: [{ parts: [{ text: combinedPrompt }] }],
+                    generationConfig: { responseMimeType: "application/json" }
+                };
+
+                const response = await fetchWithBackoff(TEXT_API_URL, { 
+                    method: 'POST', 
+                    headers: { 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify(payload) 
+                });
+
+                // If this is not the latest request, discard the result and do nothing.
+                if (currentRequestID !== fetchIpaRequestID) {
+                    return false;
+                }
+
+                const resultText = response.candidates[0].content.parts[0].text;
+                const resultJson = JSON.parse(resultText);
+
+                standardIPA = resultJson.detailed;
+                
+                ipaForText = text;
+                document.body.dataset.accent = accent;
+                simpleIpaText.textContent = resultJson.simple;
+                detailedIpaText.textContent = resultJson.detailed;
+                
+                return true;
+            } catch (error) {
+                // Only handle the error if it's from the latest request.
+                if (currentRequestID === fetchIpaRequestID) {
+                    handleApiError(error);
+                    resetAll();
+                }
+                return false;
+            } finally {
+                // Only stop the loading state if this is the latest request that has finished.
+                if (currentRequestID === fetchIpaRequestID) {
+                    stopIpaLoadingAnimation();
+                    setButtonLoading(transcribeBtn, false);
+                }
+            }
+        }
+
+        async function handleListen() {
+            const text = textInput.value.trim();
+            const accent = accentSelect.value;
+            if (!text) {
+                showMessage('Vui lòng nhập từ hoặc câu để nghe.', 'warning');
+                return;
+            }
+            
+            // Check cache first
+            if (lastTTSAudio && lastTTSText === text && lastTTSAccent === accent) {
+                lastTTSAudio.play();
+                return;
+            }
+
+            const ipaFetched = await fetchAndDisplayIPA();
+            if (!ipaFetched) return;
+
+            setButtonLoading(listenBtn, true);
+            try {
+                const payload = {
+                    contents: [{ parts: [{ text: `Say clearly in ${accent}: ${text}` }] }],
+                    generationConfig: { responseModalities: ["AUDIO"] },
+                    model: TTS_MODEL // Specify the TTS model in the payload
+                };
+
+                const data = await fetchWithBackoff(TTS_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const audioPart = data?.candidates?.[0]?.content?.parts?.[0];
+                if (audioPart && audioPart.inlineData) {
+                    const audioData = audioPart.inlineData.data;
+                    const mimeType = audioPart.inlineData.mimeType;
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 24000;
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+
+                    // Store in cache
+                    lastTTSAudio = audio;
+                    lastTTSText = text;
+                    lastTTSAccent = accent;
+                } else {
+                    throw new Error("Không nhận được dữ liệu âm thanh hợp lệ.");
+                }
+            } catch (error) {
+                handleApiError(error);
+            } finally {
+                setButtonLoading(listenBtn, false);
+            }
+        }
+        
+        async function analyzeAudio() {
+            if (audioChunks.length === 0) return;
+            lastRecordingBlob = new Blob(audioChunks, { type: 'audio/webm' });
+            listenAgainBtn.disabled = false;
+            listenAgainBtn.classList.replace('bg-gray-600', 'btn-secondary');
+
+            loader.classList.remove('hidden');
+            funFactEl.textContent = `💡 ${funFacts[Math.floor(Math.random() * funFacts.length)]}`;
+            funFactEl.classList.remove('hidden');
+            
+            const ipaFetched = await fetchAndDisplayIPA();
+            if (!ipaFetched) {
+                loader.classList.add('hidden');
+                funFactEl.classList.add('hidden');
+                showMessage('Không thể phân tích vì không lấy được phiên âm chuẩn.', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.readAsDataURL(lastRecordingBlob);
+            reader.onloadend = async () => {
+                const base64Audio = reader.result.split(',')[1];
+                const isSentence = textInput.value.trim().includes(' ');
+                
+                // **CRITICAL FIX**: Updated prompt to force speech detection first.
+                const prompt = {
+                    "role": "You are PrAI, a world-class English pronunciation expert and phonetician.",
+                    "context": {
+                        "text_to_pronounce": textInput.value.trim(),
+                        "target_accent": accentSelect.value,
+                        "standard_ipa": standardIPA,
+                        "is_sentence": isSentence
+                    },
+                    "task": `Your first and most important task is to determine if the provided audio contains discernible English speech that is an attempt to say the 'text_to_pronounce'. Set 'speech_detected' to true or false. **If 'speech_detected' is false, you MUST return immediately with all other analysis fields set to null.** Only if 'speech_detected' is true, proceed to perform the full analysis as described below:
+                    1.  **Basic Analysis:** Transcribe speech to IPA, calculate an overall score, classify each phoneme ('correct', 'approximate', 'incorrect'), and provide feedback in Vietnamese addressing the user as 'Bạn'. Analyze word stress.
+                    2.  **Advanced Analysis (if is_sentence is true):**
+                        a.  **Intonation:** Describe the expected intonation pattern and compare it to the user's.
+                        b.  **Connected Speech:** Analyze linking, elision, etc., providing rules, examples, and feedback.
+                    3.  **Suggestions:** Generate YouGlish practice links.
+                    Return the entire analysis in the specified JSON format.`,
+                    "output_format_instruction": {
+                        "format": "JSON",
+                        "schema": {
+                            "speech_detected": "boolean",
+                            "overall_score": "number | null",
+                            "user_ipa": "string | null",
+                            "phoneme_analysis": "[ { \"phoneme\": \"string\", \"status\": \"string ('correct', 'approximate', 'incorrect')\", \"feedback\": \"string | null\" } ] | null",
+                            "stress_analysis": "{ \"correctly_placed\": \"boolean\", \"feedback\": \"string\" } | null",
+                            "advanced_analysis?": "{ \"intonation\": { \"feedback\": \"string\" }, \"connected_speech\": [ { \"type\": \"string\", \"rule\": \"string\", \"example\": \"string\", \"explanation\": \"string\", \"feedback\": \"string\" } ] } | null",
+                            "practice_suggestions": "{ \"youglish_us\": \"string\", \"youglish_uk\": \"string\" } | null"
+                        }
+                    }
+                };
+
+                const payload = {
+                    contents: [ { role: "user", parts: [ { text: JSON.stringify(prompt) }, { inlineData: { mimeType: "audio/webm", data: base64Audio } } ] } ],
+                    generationConfig: { responseMimeType: "application/json" }
+                };
+
+                try {
+                    const data = await fetchWithBackoff(TEXT_API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    const resultText = data.candidates[0].content.parts[0].text;
+                    const resultJson = JSON.parse(resultText);
+                    displayResults(resultJson); // Pass the entire JSON to the display function
+                } catch (error) {
+                    handleApiError(error);
+                } finally {
+                    loader.classList.add('hidden');
+                    funFactEl.classList.add('hidden');
+                }
+            };
+        }
+
+        function displayResults(data) {
+            // **CRITICAL FIX**: Check if speech was detected by the model before displaying results.
+            if (!data.speech_detected || data.overall_score === null) {
+                showMessage("PrAI không nhận diện được giọng nói trong bản ghi âm. Vui lòng thử lại và nói to, rõ hơn nhé.", 'warning');
+                analysisResults.classList.add('hidden'); // Hide the entire analysis section
+                return;
+            }
+
+            analysisResults.classList.remove('hidden');
+            overallScore.textContent = `${data.overall_score}/100`;
+            overallScore.className = `font-bold ${data.overall_score > 85 ? 'text-green-400' : data.overall_score > 70 ? 'text-yellow-400' : 'text-red-400'}`;
+            
+            phonemeAnalysis.innerHTML = '';
+            if (data.phoneme_analysis) {
+                data.phoneme_analysis.forEach(p => {
+                    const phonemeEl = document.createElement('div');
+                    phonemeEl.textContent = p.phoneme;
+                    phonemeEl.className = 'phoneme p-2 rounded-md text-lg cursor-pointer relative shadow-sm';
+                    let bgColor, textColor;
+                    if (p.status === 'correct') { bgColor = 'bg-green-500/20'; textColor = 'text-green-300'; } 
+                    else if (p.status === 'approximate') { bgColor = 'bg-yellow-500/20'; textColor = 'text-yellow-300'; phonemeEl.classList.add('has-tooltip'); } 
+                    else { bgColor = 'bg-red-500/20'; textColor = 'text-red-300'; phonemeEl.classList.add('has-tooltip'); }
+                    phonemeEl.classList.add(bgColor, textColor);
+                    if (p.feedback) {
+                        const tooltip = document.createElement('div');
+                        tooltip.className = 'tooltip absolute bottom-full mb-2 w-64 bg-slate-800 text-white text-xs rounded-lg p-3 z-10 shadow-lg border border-slate-600';
+                        tooltip.textContent = p.feedback;
+                        phonemeEl.appendChild(tooltip);
+                    }
+                    phonemeAnalysis.appendChild(phonemeEl);
+                });
+            }
+
+            if (data.stress_analysis) {
+                stressAnalysis.textContent = data.stress_analysis.feedback;
+                stressAnalysis.className = `p-3 bg-black/20 rounded-lg ${data.stress_analysis.correctly_placed ? 'text-green-300' : 'text-red-300'}`;
+            }
+
+            if (data.advanced_analysis) {
+                intonationAnalysis.textContent = data.advanced_analysis.intonation.feedback;
+                connectedSpeechAnalysis.innerHTML = '';
+                if (data.advanced_analysis.connected_speech && data.advanced_analysis.connected_speech.length > 0) {
+                    data.advanced_analysis.connected_speech.forEach(item => {
+                        const itemEl = document.createElement('div');
+                        itemEl.className = 'space-y-2';
+                        itemEl.innerHTML = `
+                            <h5 class="font-semibold text-indigo-400">${item.type}</h5>
+                            <p class="text-sm text-gray-400"><strong class="font-medium text-gray-300">Quy tắc:</strong> ${item.rule}</p>
+                            <p class="text-sm text-gray-400"><strong class="font-medium text-gray-300">Ví dụ:</strong> <span class="font-mono text-cyan-300">${item.example}</span></p>
+                            <p class="text-sm text-gray-400"><strong class="font-medium text-gray-300">Giải thích:</strong> ${item.explanation}</p>
+                            <p class="text-sm p-2 rounded-md ${item.feedback.toLowerCase().includes('tốt') ? 'bg-green-500/10 text-green-300' : 'bg-yellow-500/10 text-yellow-300'}"><strong class="font-medium text-white">Nhận xét:</strong> ${item.feedback}</p>
+                        `;
+                        connectedSpeechAnalysis.appendChild(itemEl);
+                    });
+                } else {
+                    connectedSpeechAnalysis.innerHTML = '<p>Không phát hiện hiện tượng nối âm nổi bật trong câu này.</p>';
+                }
+                showMoreBtn.classList.remove('hidden');
+            } else {
+                showMoreBtn.classList.add('hidden');
+            }
+
+            if (data.practice_suggestions) {
+                suggestionLinks.innerHTML = '';
+                const { youglish_us, youglish_uk } = data.practice_suggestions;
+                
+                const usLink = document.createElement('a');
+                usLink.href = youglish_us;
+                usLink.target = '_blank';
+                usLink.className = 'btn btn-danger flex-1 text-center text-white font-semibold py-2 px-4 rounded-lg shadow';
+                usLink.textContent = 'Giọng Mỹ (YouGlish)';
+                
+                const ukLink = document.createElement('a');
+                ukLink.href = youglish_uk;
+                ukLink.target = '_blank';
+                ukLink.className = 'btn btn-primary flex-1 text-center text-white font-semibold py-2 px-4 rounded-lg shadow';
+                ukLink.textContent = 'Giọng Anh (YouGlish)';
+
+                suggestionLinks.appendChild(usLink);
+                suggestionLinks.appendChild(ukLink);
+                practiceSuggestions.classList.remove('hidden');
+            } else {
+                practiceSuggestions.classList.add('hidden');
+            }
+        }
+        
+        // --- UI & EVENT HANDLERS ---
+        
+        function resetAnalysisOnly() {
+            analysisResults.classList.add('hidden');
+            practiceSuggestions.classList.add('hidden');
+            showMoreBtn.classList.add('hidden');
+            advancedAnalysis.classList.add('hidden');
+            showMoreBtn.textContent = 'Thông tin thêm';
+        }
+
+        function resetAll() {
+            standardIPA = '';
+            ipaForText = '';
+            controlsSection.classList.add('hidden');
+            resetAnalysisOnly();
+            // Invalidate TTS cache
+            lastTTSAudio = null;
+            lastTTSText = '';
+            lastTTSAccent = '';
+        }
+        
+        async function handleRecord() {
+            if (isRecording) {
+                mediaRecorder.stop();
+                return; // onstop will handle the rest
+            }
+            
+            if (!textInput.value.trim()) {
+                showMessage('Vui lòng nhập từ để ghi âm và phân tích.', 'warning');
+                return;
+            }
+            
+            resetAnalysisOnly();
+            listenAgainBtn.disabled = true;
+            listenAgainBtn.classList.replace('btn-secondary', 'bg-gray-600');
+            lastRecordingBlob = null;
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                isRecording = true;
+                soundDetected = false;
+                audioChunks = [];
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+                mediaRecorder.onstop = () => {
+                    isRecording = false;
+                    stopWaveform();
+                    stream.getTracks().forEach(track => track.stop());
+                    recordBtn.querySelector('.text').textContent = 'Ghi âm';
+                    recordBtn.classList.replace('btn-warning', 'btn-danger');
+                    if (soundDetected) {
+                        analyzeAudio();
+                    } else {
+                        showMessage("PrAI không phát hiện thấy âm thanh. Vui lòng thử ghi âm lại nhé.", "error");
+                    }
+                };
+                mediaRecorder.start();
+                startWaveform(stream);
+                recordBtn.querySelector('.text').textContent = 'Dừng';
+                recordBtn.classList.replace('btn-danger', 'btn-warning');
+            } catch (error) {
+                console.error("Error accessing microphone:", error);
+                showMessage('Không thể truy cập micro. Vui lòng cấp quyền và thử lại.', 'error');
+            }
+        }
+
+        function handleListenAgain() {
+            if (lastRecordingBlob) {
+                const audioUrl = URL.createObjectURL(lastRecordingBlob);
+                replayAudio.src = audioUrl;
+                replayAudio.play();
+            }
+        }
+
+        function startWaveform(stream) {
+            waveformContainer.classList.remove('hidden');
+            recordingText.classList.remove('hidden');
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            const source = audioContext.createMediaStreamSource(stream);
+            source.connect(analyser);
+            analyser.fftSize = 256;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            
+            const canvas = waveformEl;
+            const canvasCtx = canvas.getContext('2d');
+
+            function draw() {
+                waveformAnimationId = requestAnimationFrame(draw);
+                analyser.getByteFrequencyData(dataArray);
+
+                const averageVolume = dataArray.reduce((sum, value) => sum + value, 0) / bufferLength;
+                const volumeThreshold = 15; // Adjusted threshold for better noise rejection
+                if (averageVolume > volumeThreshold) {
+                    soundDetected = true;
+                }
+                
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+                canvasCtx.fillStyle = 'rgba(0,0,0,0)';
+                canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const barWidth = (canvas.width / bufferLength) * 1.5;
+                let x = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = dataArray[i] / 2.5;
+                    const gradient = canvasCtx.createLinearGradient(0, canvas.height, 0, canvas.height - barHeight);
+                    gradient.addColorStop(0, '#3b82f6');
+                    gradient.addColorStop(1, '#8b5cf6');
+                    canvasCtx.fillStyle = gradient;
+                    canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+                    x += barWidth + 1;
+                }
+            }
+            draw();
+        }
+
+        function stopWaveform() {
+            if (waveformAnimationId) cancelAnimationFrame(waveformAnimationId);
+            if (audioContext && audioContext.state !== 'closed') audioContext.close();
+            waveformContainer.classList.add('hidden');
+            recordingText.classList.add('hidden');
+        }
+        
+        function toggleAdvancedAnalysis() {
+            const isHidden = advancedAnalysis.classList.contains('hidden');
+            advancedAnalysis.classList.toggle('hidden');
+            showMoreBtn.textContent = isHidden ? 'Ẩn bớt' : 'Thông tin thêm';
+        }
+
+        function handleRandomPractice() {
+            textInput.value = practiceSentences[Math.floor(Math.random() * practiceSentences.length)];
+            resetAll();
+            fetchAndDisplayIPA();
+        }
+        
+        // Initial setup
+        function init() {
+            textInput.addEventListener('input', resetAll);
+            accentSelect.addEventListener('change', () => {
+                if (textInput.value.trim()) {
+                    resetAll();
+                    fetchAndDisplayIPA();
+                }
+            });
+            transcribeBtn.addEventListener('click', fetchAndDisplayIPA);
+            listenBtn.addEventListener('click', handleListen);
+            recordBtn.addEventListener('click', handleRecord);
+            listenAgainBtn.addEventListener('click', handleListenAgain);
+            showMoreBtn.addEventListener('click', toggleAdvancedAnalysis);
+            randomPracticeBtn.addEventListener('click', handleRandomPractice);
+            textInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    fetchAndDisplayIPA();
+                }
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
